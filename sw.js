@@ -1,6 +1,6 @@
 // とやま新店ナビ Service Worker (PWA化 & オフラインキャッシュ)
-const CACHE_NAME = 'toyama-new-stores-v1';
-const URLS_TO_CACHE = [
+// ※キャッシュ名を v2 に変更して、古い画面（操作デモボタン付き）を強制削除します
+const CACHE_NAME = 'toyama-new-stores-v2';
   './',
   './index.html',
   './manifest.json'
