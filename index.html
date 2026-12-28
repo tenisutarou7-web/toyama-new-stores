@@ -51,18 +51,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    .demo-highlight {
-      outline: 3px solid #F26444;
-      outline-offset: 2px;
-      animation: pulse-ring 1.2s infinite;
-      position: relative;
-      z-index: 20;
-    }
-    @keyframes pulse-ring {
-      0% { box-shadow: 0 0 0 0 rgba(242, 100, 68, 0.55); }
-      70% { box-shadow: 0 0 0 8px rgba(242, 100, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(242, 100, 68, 0); }
-    }
     .demo-caption {
       animation: fadeSlideUp 0.25s ease-out;
     }
@@ -119,9 +107,6 @@
           </div>
           <p class="text-[11px] text-sky-100 mt-0.5">富山県の新店・オープン記念チラシまとめ</p>
         </div>
-        <button onclick="showInfoModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer" title="ホーム画面に追加">
-          <i class="fa-solid fa-mobile-screen-button text-sm"></i>
-        </button>
       </div>
 
       <!-- オフライン＆更新バー -->
@@ -138,27 +123,22 @@
           <span>更新</span>
         </button>
       </div>
-
-      <!-- 操作デモボタン -->
-      <div class="mt-2.5 flex items-center justify-between gap-2">
-        <button id="demoBtn" onclick="toggleDemo()" class="w-full bg-toyama-coral hover:bg-[#e15536] text-white text-xs font-extrabold py-2 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 cursor-pointer">
-          <i id="demoBtnIcon" class="fa-solid fa-play"></i>
-          <span id="demoBtnText">操作デモを再生（動画イメージ）</span>
-        </button>
-      </div>
     </header>
-
-    <!-- デモ字幕バー -->
-    <div id="demoCaptionBar" class="hidden bg-slate-900 text-white px-4 py-2.5 text-xs demo-caption border-b border-slate-700">
-      <div class="flex items-center justify-between mb-0.5">
-        <span id="demoStepLabel" class="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">操作デモ</span>
-        <button onclick="stopDemo()" class="text-[10px] text-slate-300 hover:text-white underline cursor-pointer">停止</button>
-      </div>
-      <p id="demoCaptionText" class="text-[11px] text-slate-100 leading-relaxed"></p>
-    </div>
 
     <!-- フィルターエリア -->
     <section class="bg-white border-b border-slate-200 px-4 py-3 space-y-2.5">
+      <!-- オープン前 / オープン後 タブ切り替え -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button id="tab-before" onclick="setTab('before')" class="py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-white text-toyama-navy shadow-xs">
+          <i class="fa-regular fa-clock text-amber-500"></i>
+          <span>オープン前</span>
+        </button>
+        <button id="tab-after" onclick="setTab('after')" class="py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-700">
+          <i class="fa-solid fa-store text-emerald-500"></i>
+          <span>オープン後</span>
+        </button>
+      </div>
+
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
         <input id="searchInput" type="text" oninput="onSearchInput(this.value)" placeholder="店名・エリア・ジャンルで検索..." class="w-full bg-slate-100 text-xs text-slate-800 placeholder-slate-400 rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-toyama-teal/40">
@@ -186,31 +166,6 @@
     <!-- 新店リスト -->
     <main id="storeList" class="flex-1 px-4 pb-8 space-y-3 overflow-y-auto"></main>
 
-    <!-- PWAホーム画面追加案内モーダル -->
-    <div id="infoModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white rounded-3xl w-full max-w-[390px] p-5 shadow-2xl demo-caption">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-extrabold text-toyama-navy flex items-center gap-2">
-            <i class="fa-solid fa-mobile-screen text-toyama-teal"></i>
-            スマホのホーム画面に追加
-          </h2>
-          <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <p class="text-xs text-slate-600 leading-relaxed mb-3">
-          家族それぞれのスマホにURLを送ってホーム画面に追加すると、普通のアプリと同じようにアイコンからすぐ開けて、パケット節約＆通知も使えます。
-        </p>
-        <div class="space-y-2 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-100">
-          <p><strong class="text-toyama-navy">iPhone (Safari)：</strong>下部の「共有」アイコン →「ホーム画面に追加」</p>
-          <p><strong class="text-toyama-teal">Android (Chrome)：</strong>右上の「︙」メニュー →「ホーム画面に追加」</p>
-        </div>
-        <button onclick="closeInfoModal()" class="mt-4 w-full bg-toyama-navy text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
-          閉じる
-        </button>
-      </div>
-    </div>
-
     <!-- オープン記念チラシ モーダル -->
     <div id="flyerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4">
       <div class="bg-white rounded-3xl w-full max-w-[400px] overflow-hidden shadow-2xl demo-caption">
@@ -224,20 +179,20 @@
           <h2 id="flyerStoreName" class="text-base font-extrabold leading-snug pr-8">店舗名</h2>
           <p id="flyerPeriod" class="text-[11px] text-amber-50 mt-0.5 font-medium">特売期間：オープン日〜3日間限定</p>
         </div>
-        <div class="p-4 space-y-3 max-h-[60vh] overflow-y-auto bg-amber-50/40">
-          <p id="flyerNotice" class="text-[11px] text-slate-600 bg-white border border-amber-200/80 rounded-xl px-3 py-2">
-            ※ イメージ用のサンプルチラシです。実際の特売内容・価格は店頭または公式サイトでご確認ください。
-          </p>
-          <div id="flyerItemsList" class="grid grid-cols-1 gap-2.5"></div>
-        </div>
-        <div class="p-3.5 bg-white border-t border-slate-100 flex items-center gap-2">
-          <a id="flyerMapLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 bg-toyama-navy hover:bg-[#174A73] text-white text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-map-location-dot text-sky-200"></i>
-            <span>このお店をマップで見る</span>
+        <div class="p-3.5 bg-white border-t border-slate-100 flex flex-col gap-2">
+          <a id="flyerTokubaiLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full bg-gradient-to-r from-orange-500 to-toyama-coral hover:opacity-95 text-white text-xs font-extrabold py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-up-right-from-square"></i>
+            <span>トクバイで実際のチラシを見る</span>
           </a>
-          <button onclick="closeFlyerModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition">
-            閉じる
-          </button>
+          <div class="flex items-center gap-2">
+            <a id="flyerMapLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 bg-toyama-navy hover:bg-[#174A73] text-white text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-map-location-dot text-sky-200"></i>
+              <span>マップで見る</span>
+            </a>
+            <button onclick="closeFlyerModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition">
+              閉じる
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -505,6 +460,7 @@
 
     let state = {
       stores: [],
+      tab: 'before', // 'before' (オープン前) or 'after' (オープン後)
       area: 'すべて',
       genre: 'すべて',
       source: 'すべて',
@@ -514,8 +470,6 @@
       lastUpdated: ''
     };
 
-    let demoTimer = null;
-    let isDemoRunning = false;
     let toastTimer = null;
     let pushTimer = null;
 
@@ -585,6 +539,21 @@
       renderStores();
     }
 
+    // オープン前 / オープン後 タブ切り替え
+    function setTab(tab) {
+      state.tab = tab;
+      const beforeBtn = document.getElementById('tab-before');
+      const afterBtn = document.getElementById('tab-after');
+      if (tab === 'before') {
+        beforeBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-white text-toyama-navy shadow-xs';
+        afterBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-700';
+      } else {
+        afterBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-white text-toyama-navy shadow-xs';
+        beforeBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-700';
+      }
+      renderStores();
+    }
+
     function onSearchInput(val) {
       state.query = val.trim().toLowerCase();
       renderStores();
@@ -604,6 +573,11 @@
       document.getElementById('lastUpdated').textContent = `最終更新：${state.lastUpdated}`;
 
       const filtered = state.stores.filter(store => {
+        // タブによる絞り込み（オープン前 / オープン後）
+        const isAfter = store.statusType === 'open';
+        if (state.tab === 'before' && isAfter) return false;
+        if (state.tab === 'after' && !isAfter) return false;
+
         if (state.area !== 'すべて' && store.area !== state.area) return false;
         if (state.genre !== 'すべて' && store.genre !== state.genre) return false;
         if (state.source !== 'すべて' && !store.sources.includes(state.source)) return false;
@@ -629,7 +603,7 @@
       }
 
       listEl.innerHTML = filtered.map(store => {
-        const isNotified = !!state.notified[store.id];
+        const isAfter = store.statusType === 'open';
         const favState = state.favorites[store.id] || '';
 
         let statusClass = 'bg-slate-100 text-slate-600';
@@ -680,18 +654,18 @@
               <p class="text-[11px] text-slate-600 mt-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl">${store.memo}</p>
             </div>
             <div class="grid grid-cols-4 gap-1.5 pt-1">
-              <button id="notify-${store.id}" onclick="toggleNotify('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border transition active:scale-95 cursor-pointer ${isNotified ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                <i class="${isNotified ? 'fa-solid fa-bell text-amber-500' : 'fa-regular fa-bell text-slate-400'} text-xs"></i>
-                <span>${isNotified ? '通知ON' : '通知'}</span>
-              </button>
+            <!-- ボタンエリア：オープン前は2ボタン（チラシなし）、オープン後は3ボタン（トクバイチラシあり） -->
+            <div class="grid ${isAfter ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 pt-1">
               <button id="fav-${store.id}" onclick="cycleFavorite('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border transition active:scale-95 cursor-pointer ${favState === 'want' ? 'bg-rose-50 text-rose-600 border-rose-200' : favState === 'visited' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
                 <i class="${favState === 'want' ? 'fa-solid fa-heart text-rose-500' : favState === 'visited' ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-regular fa-heart text-slate-400'} text-xs"></i>
-                <span>${favState === 'want' ? '気になる' : favState === 'visited' ? '行った！' : 'マーク'}</span>
+                <span>${favState === 'want' ? 'お気に入り(通知ON)' : favState === 'visited' ? '行った！' : 'お気に入り'}</span>
               </button>
+              ${isAfter ? `
               <button id="flyer-${store.id}" onclick="openFlyerModal('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition active:scale-95 cursor-pointer">
                 <i class="fa-solid fa-newspaper text-toyama-coral text-xs"></i>
                 <span>チラシ</span>
               </button>
+              ` : ''}
               <a id="map-${store.id}" href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold bg-toyama-navy hover:bg-[#174A73] text-white shadow-sm transition active:scale-95">
                 <i class="fa-solid fa-map-location-dot text-sky-200 text-xs"></i>
                 <span>マップ</span>
@@ -721,16 +695,25 @@
     }
 
     function cycleFavorite(storeId) {
+      const store = state.stores.find(s => s.id === storeId);
+      if (!store) return;
+
       const current = state.favorites[storeId] || '';
       if (current === '') {
         state.favorites[storeId] = 'want';
-        showToast('「気になる！」に追加しました', 'fa-heart', 'text-rose-400');
+        state.notified[storeId] = true; // お気に入りにすると通知も自動でON
+        showPushNotification(
+          '❤️ お気に入り登録＆通知ON',
+          `「${store.name}」（${store.area}）のオープン日や新着情報をお知らせします。`
+        );
       } else if (current === 'want') {
         state.favorites[storeId] = 'visited';
-        showToast('「行った！」にマークしました', 'fa-circle-check', 'text-emerald-400');
+        delete state.notified[storeId];
+        showToast('「行った！」に変更しました（通知はOFF）', 'fa-circle-check', 'text-emerald-400');
       } else {
         delete state.favorites[storeId];
-        showToast('マークを外しました', 'fa-circle-info', 'text-slate-300');
+        delete state.notified[storeId];
+        showToast('お気に入りを解除しました', 'fa-circle-info', 'text-slate-300');
       }
       saveState();
       renderStores();
@@ -796,13 +779,6 @@
       document.getElementById('pushBanner').classList.add('hidden');
     }
 
-    function showInfoModal() {
-      document.getElementById('infoModal').classList.remove('hidden');
-    }
-    function closeInfoModal() {
-      document.getElementById('infoModal').classList.add('hidden');
-    }
-
     function openFlyerModal(storeId) {
       const store = state.stores.find(s => s.id === storeId);
       if (!store) return;
@@ -829,127 +805,14 @@
       `).join('');
 
       document.getElementById('flyerMapLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.mapQuery)}`;
+      // トクバイの店舗・チラシ検索ページへのリンクを生成
+      const tokubaiQuery = encodeURIComponent(`${store.name} ${store.area}`);
+      document.getElementById('flyerTokubaiLink').href = `https://tokubai.co.jp/search?keyword=${tokubaiQuery}`;
       document.getElementById('flyerModal').classList.remove('hidden');
     }
 
     function closeFlyerModal() {
       document.getElementById('flyerModal').classList.add('hidden');
-    }
-
-    function clearHighlights() {
-      document.querySelectorAll('.demo-highlight').forEach(el => el.classList.remove('demo-highlight'));
-    }
-
-    function toggleDemo() {
-      if (isDemoRunning) {
-        stopDemo();
-      } else {
-        startDemo();
-      }
-    }
-
-    function startDemo() {
-      isDemoRunning = true;
-      document.getElementById('demoBtnIcon').className = 'fa-solid fa-stop';
-      document.getElementById('demoBtnText').textContent = 'デモを停止';
-      document.getElementById('demoCaptionBar').classList.remove('hidden');
-      resetFilters();
-
-      const steps = [
-        {
-          label: '操作デモ (1/5)：パケット節約＆更新',
-          caption: '普段はスマホ内に保存したデータを表示するので通信量ゼロ。「更新」ボタンを押した時だけ最新情報を取得します。',
-          action: () => {
-            clearHighlights();
-            const btn = document.getElementById('syncBtn');
-            if (btn) btn.classList.add('demo-highlight');
-            syncStores();
-          },
-          duration: 3000
-        },
-        {
-          label: '操作デモ (2/5)：全10市・ジャンルで絞り込み',
-          caption: '富山市〜射水市の全10市や「スーパー・ドラッグ（食品・日用品）」「お酒・リカー」などでワンタップ絞り込みできます。',
-          action: () => {
-            clearHighlights();
-            const chip = document.getElementById('chip-genre-スーパー・ドラッグ（食品・日用品）');
-            if (chip) chip.classList.add('demo-highlight');
-            setFilter('genre', 'スーパー・ドラッグ（食品・日用品）');
-          },
-          duration: 3000
-        },
-        {
-          label: '操作デモ (3/5)：オープン記念チラシを確認',
-          caption: '各お店の「チラシ」ボタンを押すと、オープン特売のサンプルチラシがすぐに見られます。',
-          action: () => {
-            clearHighlights();
-            const fBtn = document.getElementById('flyer-osakaya');
-            if (fBtn) fBtn.classList.add('demo-highlight');
-            openFlyerModal('osakaya');
-          },
-          duration: 3200
-        },
-        {
-          label: '操作デモ (4/5)：オープン前通知をテスト',
-          caption: '気になるお店の「通知」を押すと、開店日が近づいた際にスマホへプッシュ通知が届きます。',
-          action: () => {
-            closeFlyerModal();
-            clearHighlights();
-            setFilter('genre', 'すべて');
-            const card = document.getElementById('card-nigiriba');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            const nBtn = document.getElementById('notify-nigiriba');
-            if (nBtn) nBtn.classList.add('demo-highlight');
-            showPushNotification(
-              '🔔 もうすぐオープン！',
-              '「にぎりば」（富山市 桜木町）がまもなく開店します。'
-            );
-          },
-          duration: 3500
-        },
-        {
-          label: '操作デモ (5/5)：ワンタップでGoogleマップ',
-          caption: '右下の「マップ」ボタンを押すだけで、お店の場所をGoogleマップアプリで即確認できます！',
-          action: () => {
-            clearHighlights();
-            const mBtn = document.getElementById('map-nigiriba');
-            if (mBtn) mBtn.classList.add('demo-highlight');
-            showToast('マップボタンをタップするとGoogleマップが開きます', 'fa-map-location-dot', 'text-sky-300');
-          },
-          duration: 3200
-        }
-      ];
-
-      let idx = 0;
-      const runStep = () => {
-        if (!isDemoRunning) return;
-        if (idx >= steps.length) {
-          stopDemo();
-          showToast('操作デモが終了しました', 'fa-circle-check', 'text-emerald-400');
-          return;
-        }
-        const step = steps[idx];
-        document.getElementById('demoStepLabel').textContent = step.label;
-        document.getElementById('demoCaptionText').textContent = step.caption;
-        step.action();
-        idx++;
-        demoTimer = setTimeout(runStep, step.duration);
-      };
-
-      runStep();
-    }
-
-    function stopDemo() {
-      isDemoRunning = false;
-      if (demoTimer) {
-        clearTimeout(demoTimer);
-        demoTimer = null;
-      }
-      clearHighlights();
-      closeFlyerModal();
-      document.getElementById('demoBtnIcon').className = 'fa-solid fa-play';
-      document.getElementById('demoBtnText').textContent = '操作デモを再生（動画イメージ）';
-      document.getElementById('demoCaptionBar').classList.add('hidden');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
