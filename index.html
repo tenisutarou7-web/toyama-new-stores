@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>とやま新店ナビ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts (Inter & Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            toyama: {
+              navy: '#0F3454',
+              teal: '#1F7A8C',
+              sky: '#E6F4F7',
+              coral: '#F26444',
+              sand: '#F7F8FA'
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #E2E8F0;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .demo-highlight {
+      outline: 3px solid #F26444;
+      outline-offset: 2px;
+      animation: pulse-ring 1.2s infinite;
+      position: relative;
+      z-index: 20;
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(242, 100, 68, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(242, 100, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(242, 100, 68, 0); }
+    }
+    .demo-caption {
+      animation: fadeSlideUp 0.25s ease-out;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .push-banner {
+      animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6">
+
+  <!-- スマホフレーム風コンテナ -->
+  <div class="w-full max-w-[430px] bg-toyama-sand min-h-screen sm:min-h-[820px] sm:rounded-[2.5rem] sm:shadow-2xl overflow-hidden relative flex flex-col border border-slate-200">
+
+    <!-- 擬似プッシュ通知バナー -->
+    <div id="pushBanner" class="hidden absolute top-3 left-3 right-3 z-50 bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-xl push-banner border border-white/10">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-toyama-coral to-amber-500 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-bell text-white text-sm"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <p id="pushTitle" class="text-xs font-extrabold text-white truncate">通知タイトル</p>
+            <span class="text-[10px] text-slate-400 shrink-0">今</span>
+          </div>
+          <p id="pushBody" class="text-[11px] text-slate-200 mt-0.5 leading-snug">通知本文</p>
+        </div>
+        <button onclick="hidePushNotification()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- トーストメッセージ -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap max-w-[90vw]">
+      <i id="toastIcon" class="fa-solid fa-circle-info text-sky-300"></i>
+      <span id="toastText" class="truncate">メッセージ</span>
+    </div>
+
+    <!-- ヘッダー -->
+    <header class="bg-gradient-to-r from-toyama-navy to-toyama-teal text-white px-4 pt-5 pb-4 shadow-md relative z-10">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight">とやま新店ナビ</h1>
+            <span class="bg-white/20 text-[10px] font-bold px-2 py-0.5 rounded-full">家族用</span>
+          </div>
+          <p class="text-[11px] text-sky-100 mt-0.5">富山県の新店・オープン記念チラシまとめ</p>
+        </div>
+        <button onclick="showInfoModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer" title="ホーム画面に追加">
+          <i class="fa-solid fa-mobile-screen-button text-sm"></i>
+        </button>
+      </div>
+
+      <!-- オフライン＆更新バー -->
+      <div class="mt-3.5 bg-white/10 backdrop-blur-xs rounded-2xl p-2.5 flex items-center justify-between gap-2 border border-white/15">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-white leading-tight truncate">オフライン閲覧中（通信量 0KB）</p>
+            <p id="lastUpdated" class="text-[10px] text-sky-100/90 truncate">最終更新：読み込み中...</p>
+          </div>
+        </div>
+        <button id="syncBtn" onclick="syncStores()" class="shrink-0 bg-white text-toyama-navy hover:bg-sky-50 text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+          <i id="syncIcon" class="fa-solid fa-rotate text-toyama-teal"></i>
+          <span>更新</span>
+        </button>
+      </div>
+
+      <!-- 操作デモボタン -->
+      <div class="mt-2.5 flex items-center justify-between gap-2">
+        <button id="demoBtn" onclick="toggleDemo()" class="w-full bg-toyama-coral hover:bg-[#e15536] text-white text-xs font-extrabold py-2 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 cursor-pointer">
+          <i id="demoBtnIcon" class="fa-solid fa-play"></i>
+          <span id="demoBtnText">操作デモを再生（動画イメージ）</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- デモ字幕バー -->
+    <div id="demoCaptionBar" class="hidden bg-slate-900 text-white px-4 py-2.5 text-xs demo-caption border-b border-slate-700">
+      <div class="flex items-center justify-between mb-0.5">
+        <span id="demoStepLabel" class="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">操作デモ</span>
+        <button onclick="stopDemo()" class="text-[10px] text-slate-300 hover:text-white underline cursor-pointer">停止</button>
+      </div>
+      <p id="demoCaptionText" class="text-[11px] text-slate-100 leading-relaxed"></p>
+    </div>
+
+    <!-- フィルターエリア -->
+    <section class="bg-white border-b border-slate-200 px-4 py-3 space-y-2.5">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="searchInput" type="text" oninput="onSearchInput(this.value)" placeholder="店名・エリア・ジャンルで検索..." class="w-full bg-slate-100 text-xs text-slate-800 placeholder-slate-400 rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-toyama-teal/40">
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] font-extrabold text-slate-500 shrink-0 w-10">エリア</span>
+        <div id="areaFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] font-extrabold text-slate-500 shrink-0 w-10">種類</span>
+        <div id="genreFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] font-extrabold text-slate-500 shrink-0 w-10">情報源</span>
+        <div id="sourceFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
+      </div>
+    </section>
+
+    <!-- 件数バー -->
+    <div class="px-4 py-2 flex items-center justify-between text-[11px] text-slate-500 font-bold">
+      <span id="storeCount">0件の新店</span>
+      <button onclick="resetFilters()" class="text-toyama-teal hover:underline cursor-pointer">絞り込みリセット</button>
+    </div>
+
+    <!-- 新店リスト -->
+    <main id="storeList" class="flex-1 px-4 pb-8 space-y-3 overflow-y-auto"></main>
+
+    <!-- PWAホーム画面追加案内モーダル -->
+    <div id="infoModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-[390px] p-5 shadow-2xl demo-caption">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-extrabold text-toyama-navy flex items-center gap-2">
+            <i class="fa-solid fa-mobile-screen text-toyama-teal"></i>
+            スマホのホーム画面に追加
+          </h2>
+          <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed mb-3">
+          家族それぞれのスマホにURLを送ってホーム画面に追加すると、普通のアプリと同じようにアイコンからすぐ開けて、パケット節約＆通知も使えます。
+        </p>
+        <div class="space-y-2 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-100">
+          <p><strong class="text-toyama-navy">iPhone (Safari)：</strong>下部の「共有」アイコン →「ホーム画面に追加」</p>
+          <p><strong class="text-toyama-teal">Android (Chrome)：</strong>右上の「︙」メニュー →「ホーム画面に追加」</p>
+        </div>
+        <button onclick="closeInfoModal()" class="mt-4 w-full bg-toyama-navy text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <!-- オープン記念チラシ モーダル -->
+    <div id="flyerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-[400px] overflow-hidden shadow-2xl demo-caption">
+        <div class="bg-gradient-to-r from-rose-500 via-toyama-coral to-amber-500 text-white px-5 py-4 relative">
+          <button onclick="closeFlyerModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <span class="inline-block bg-white/25 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full mb-1.5 tracking-wide">
+            <i class="fa-solid fa-newspaper mr-1"></i>オープン記念デジタルチラシ
+          </span>
+          <h2 id="flyerStoreName" class="text-base font-extrabold leading-snug pr-8">店舗名</h2>
+          <p id="flyerPeriod" class="text-[11px] text-amber-50 mt-0.5 font-medium">特売期間：オープン日〜3日間限定</p>
+        </div>
+        <div class="p-4 space-y-3 max-h-[60vh] overflow-y-auto bg-amber-50/40">
+          <p id="flyerNotice" class="text-[11px] text-slate-600 bg-white border border-amber-200/80 rounded-xl px-3 py-2">
+            ※ イメージ用のサンプルチラシです。実際の特売内容・価格は店頭または公式サイトでご確認ください。
+          </p>
+          <div id="flyerItemsList" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+        <div class="p-3.5 bg-white border-t border-slate-100 flex items-center gap-2">
+          <a id="flyerMapLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 bg-toyama-navy hover:bg-[#174A73] text-white text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-map-location-dot text-sky-200"></i>
+            <span>このお店をマップで見る</span>
+          </a>
+          <button onclick="closeFlyerModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const INITIAL_STORES = [
+      {
+        id: 'mushoku',
+        name: 'カフェ「無色（ムショク）」',
+        area: '高岡市',
+        subArea: '佐野',
+        genre: 'グルメ・カフェ',
+        sources: ['富山ウォッチ'],
+        openDate: '2026-12-26（プレオープン）',
+        status: '営業中',
+        statusType: 'open',
+        memo: '落ち着いた雰囲気のカフェ',
+        mapQuery: 'カフェ 無色 高岡市 佐野',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: '2026/12/26〜12/31 オープン記念',
+          items: [
+            { name: '自家焙煎ハンドドリップコーヒー', price: '450円 → 300円', badge: 'OPEN特価' },
+            { name: '季節の焼き菓子セット', price: '680円', badge: '数量限定' }
+          ]
+        }
+      },
+      {
+        id: 'ramutotan09',
+        name: 'ラムとタン09',
+        area: '富山市',
+        subArea: '稲荷町',
+        genre: 'グルメ・カフェ',
+        sources: ['とやま速報', '富山ウォッチ'],
+        openDate: '2026-12-16',
+        status: '営業中',
+        statusType: 'open',
+        memo: 'お昼は定食・夜は居酒屋',
+        mapQuery: 'ラムとタン09 富山市 稲荷町',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: '2026/12/16〜12/30 開店サービス',
+          items: [
+            { name: '名物ラム焼肉定食（ランチ）', price: '1,280円 → 980円', badge: '昼限定' },
+            { name: '生ビール・レモンサワー', price: '初回1杯 290円', badge: '夜限定' }
+          ]
+        }
+      },
+      {
+        id: 'nigiriba',
+        name: 'にぎりば',
+        area: '富山市',
+        subArea: '桜木町',
+        genre: 'グルメ・カフェ',
+        sources: ['とやま速報'],
+        openDate: '2027-01予定',
+        status: 'まもなく',
+        statusType: 'soon',
+        memo: '新しくオープン予定のおにぎり屋さん',
+        mapQuery: 'にぎりば 富山市 桜木町',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: '2027年1月 オープンから3日間',
+          items: [
+            { name: '富富富 塩むすび（各日先着100名）', price: '150円 → 100円', badge: '目玉' },
+            { name: 'おにぎり2個＋豚汁セット', price: '650円 → 500円', badge: 'お得' }
+          ]
+        }
+      },
+      {
+        id: 'osakaya',
+        name: '大阪屋ショップ アイタウン富山',
+        area: '富山市',
+        subArea: '双代町',
+        genre: 'スーパー・ドラッグ（食品・日用品）',
+        sources: ['富山ウォッチ'],
+        openDate: '2027-09予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '食品・日用品がそろう大型スーパー新店',
+        mapQuery: '大阪屋ショップ アイタウン富山 双代町',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: 'オープン記念 大感謝セール（予定）',
+          items: [
+            { name: '富山県産 コシヒカリ 5kg', price: 'オープン特価（お一人様1袋）', badge: '超目玉' },
+            { name: '国産たまご 1パック（10個入）', price: '158円（税別）', badge: '先着' },
+            { name: 'トイレットペーパー 12ロール', price: '298円（税別）', badge: '日用品' }
+          ]
+        }
+      },
+      {
+        id: 'uozu_drug',
+        name: 'クスリのアオキ 魚津北店（仮称）',
+        area: '魚津市',
+        subArea: '北鬼江',
+        genre: 'スーパー・ドラッグ（食品・日用品）',
+        sources: ['とやま速報'],
+        openDate: '2027-03予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '生鮮食品・お薬・日用品がワンストップで揃う新店',
+        mapQuery: '魚津市 北鬼江 ドラッグストア',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: '開店記念セール（サンプル）',
+          items: [
+            { name: 'ボックスティッシュ 5箱組', price: '198円（税別）', badge: '日用品' },
+            { name: '冷凍食品 全品', price: '店頭表示価格より 半額', badge: '食品' }
+          ]
+        }
+      },
+      {
+        id: 'himi_liquor',
+        name: 'リカーマウンテン 氷見港前店（サンプル）',
+        area: '氷見市',
+        subArea: '比美町',
+        genre: 'お酒・リカー',
+        sources: ['富山ウォッチ'],
+        openDate: '2027-02予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '富山地酒から輸入ワイン・ビールまで揃うお酒専門店',
+        mapQuery: '氷見市 比美町',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: 'オープン記念 大特売（サンプル）',
+          items: [
+            { name: '富山地酒 飲み比べ3本セット', price: '2,980円（税別）', badge: '限定50箱' },
+            { name: '人気ビール 350ml×24缶', price: 'オープン特別価格', badge: 'ケース割' }
+          ]
+        }
+      },
+      {
+        id: 'namerikawa_super',
+        name: 'アルビス 滑川中央店（サンプル）',
+        area: '滑川市',
+        subArea: '田中新町',
+        genre: 'スーパー・ドラッグ（食品・日用品）',
+        sources: ['とやま速報'],
+        openDate: '2027-04予定',
+        status: '今後',
+        statusType: 'future',
+        memo: 'お惣菜とお魚コーナーが充実した地域密着スーパー',
+        mapQuery: '滑川市 田中新町',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: '新店オープン祭（サンプル）',
+          items: [
+            { name: '富山湾産 朝どれお刺身盛り合わせ', price: '980円（税別）', badge: '鮮魚' },
+            { name: '手作りお惣菜バイキング', price: '100g 148円', badge: 'お惣菜' }
+          ]
+        }
+      },
+      {
+        id: 'kurobe_zakka',
+        name: '暮らしの雑貨 ココロ 黒部（サンプル）',
+        area: '黒部市',
+        subArea: '三日市',
+        genre: 'ファッション・雑貨',
+        sources: ['富山ウォッチ'],
+        openDate: '2027-02予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '北欧雑貨やキッチン用品、キッズ向けアイテムが充実',
+        mapQuery: '黒部市 三日市',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: 'オープンウィーク特典（サンプル）',
+          items: [
+            { name: '店内キッチン雑貨・食器', price: '全品 15%OFF', badge: '期間中' },
+            { name: '先着100名様 オリジナルトート', price: '2,000円以上購入で進呈', badge: 'ノベルティ' }
+          ]
+        }
+      },
+      {
+        id: 'tonami_drug',
+        name: 'V・drug 砺波インター店（サンプル）',
+        area: '砺波市',
+        subArea: '太郎丸',
+        genre: 'スーパー・ドラッグ（食品・日用品）',
+        sources: ['とやま速報'],
+        openDate: '2027-01予定',
+        status: 'まもなく',
+        statusType: 'soon',
+        memo: '駐車場広々！日用品・食品・調剤も便利なドラッグストア',
+        mapQuery: '砺波市 太郎丸',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: '2027年1月 オープン特価（サンプル）',
+          items: [
+            { name: '衣料用洗剤 詰め替え特大サイズ', price: '248円（税別）', badge: '日用品' },
+            { name: 'ペットボトルお茶 2L×6本', price: '498円（税別）', badge: '箱買い' }
+          ]
+        }
+      },
+      {
+        id: 'oyabe_fashion',
+        name: 'ワークマン女子 小矢部モール（サンプル）',
+        area: '小矢部市',
+        subArea: '西中野',
+        genre: 'ファッション・雑貨',
+        sources: ['富山ウォッチ'],
+        openDate: '2027-03予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '家族みんなの機能性ウェア・アウトドア用品が充実',
+        mapQuery: '小矢部市 西中野',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: 'グランドオープン記念（サンプル）',
+          items: [
+            { name: '撥水マウンテンパーカー', price: '2,900円 → 2,400円', badge: '目玉' },
+            { name: '軽量ランニングシューズ', price: '1,900円', badge: '新商品' }
+          ]
+        }
+      },
+      {
+        id: 'nanto_sake',
+        name: 'なんと地酒＆クラフト蔵（サンプル）',
+        area: '南砺市',
+        subArea: '福光',
+        genre: 'お酒・リカー',
+        sources: ['とやま速報'],
+        openDate: '2027-02予定',
+        status: '今後',
+        statusType: 'future',
+        memo: '南砺の地酒やクラフトビールが買える角打ち併設店',
+        mapQuery: '南砺市 福光',
+        url: 'https://toyama-sokuho.com/',
+        flyer: {
+          period: 'オープン試飲会（サンプル）',
+          items: [
+            { name: 'クラフトビール 3種テイスティング', price: '800円', badge: '週末限定' },
+            { name: '蔵元直送 生原酒 720ml', price: '1,650円（税別）', badge: '限定酒' }
+          ]
+        }
+      },
+      {
+        id: 'imizu_super',
+        name: 'バロー 射水ベイサイド店（サンプル）',
+        area: '射水市',
+        subArea: '本開発',
+        genre: 'スーパー・ドラッグ（食品・日用品）',
+        sources: ['富山ウォッチ'],
+        openDate: '2027-01予定',
+        status: 'まもなく',
+        statusType: 'soon',
+        memo: '焼きたてパンと新鮮野菜が人気の食品スーパー',
+        mapQuery: '射水市 本開発',
+        url: 'https://toyama-watch.com/',
+        flyer: {
+          period: '2027年1月 オープン特売（サンプル）',
+          items: [
+            { name: '北欧倶楽部 焼きたてパン各種', price: '1個 98円（税別）', badge: '人気' },
+            { name: '国内産 豚こま切れ 100g', price: '88円（税別）', badge: '精肉' }
+          ]
+        }
+      }
+    ];
+
+    const STORAGE_KEY = 'toyama_new_stores_pwa_v2';
+
+    let state = {
+      stores: [],
+      area: 'すべて',
+      genre: 'すべて',
+      source: 'すべて',
+      query: '',
+      notified: {},
+      favorites: {},
+      lastUpdated: ''
+    };
+
+    let demoTimer = null;
+    let isDemoRunning = false;
+    let toastTimer = null;
+    let pushTimer = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.stores = (parsed.stores && parsed.stores.length) ? parsed.stores : INITIAL_STORES;
+          state.notified = parsed.notified || {};
+          state.favorites = parsed.favorites || {};
+          state.lastUpdated = parsed.lastUpdated || formatDateTime(new Date());
+        } else {
+          state.stores = INITIAL_STORES;
+          state.lastUpdated = formatDateTime(new Date());
+          saveState();
+        }
+      } catch (e) {
+        console.error('保存データの読み込みに失敗しました:', e);
+        state.stores = INITIAL_STORES;
+        state.lastUpdated = formatDateTime(new Date());
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          stores: state.stores,
+          notified: state.notified,
+          favorites: state.favorites,
+          lastUpdated: state.lastUpdated
+        }));
+      } catch (e) {
+        console.error('保存に失敗しました:', e);
+      }
+    }
+
+    function formatDateTime(d) {
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${m}/${day} ${hh}:${mm}`;
+    }
+
+    function chipHtml(label, active, onclickStr, id) {
+      const base = 'shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap border';
+      const style = active
+        ? 'bg-toyama-navy text-white border-toyama-navy shadow-xs'
+        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+      return `<button id="${id}" onclick="${onclickStr}" class="${base} ${style}">${label}</button>`;
+    }
+
+    function renderFilters() {
+      const areas = ['すべて', '富山市', '高岡市', '魚津市', '氷見市', '滑川市', '黒部市', '砺波市', '小矢部市', '南砺市', '射水市'];
+      const genres = ['すべて', 'スーパー・ドラッグ（食品・日用品）', 'グルメ・カフェ', 'お酒・リカー', 'ファッション・雑貨', 'その他'];
+      const sources = ['すべて', 'とやま速報', '富山ウォッチ', '日刊オンラインタクト', 'TOY LIFE', '開店・閉店まとめ', '富山県届出情報'];
+
+      document.getElementById('areaFilters').innerHTML = areas.map(a => chipHtml(a, state.area === a, `setFilter('area','${a}')`, `chip-area-${a}`)).join('');
+      document.getElementById('genreFilters').innerHTML = genres.map(g => chipHtml(g, state.genre === g, `setFilter('genre','${g}')`, `chip-genre-${g}`)).join('');
+      document.getElementById('sourceFilters').innerHTML = sources.map(s => chipHtml(s, state.source === s, `setFilter('source','${s}')`, `chip-source-${s}`)).join('');
+    }
+
+    function setFilter(key, value) {
+      state[key] = value;
+      renderFilters();
+      renderStores();
+    }
+
+    function onSearchInput(val) {
+      state.query = val.trim().toLowerCase();
+      renderStores();
+    }
+
+    function resetFilters() {
+      state.area = 'すべて';
+      state.genre = 'すべて';
+      state.source = 'すべて';
+      state.query = '';
+      document.getElementById('searchInput').value = '';
+      renderFilters();
+      renderStores();
+    }
+
+    function renderStores() {
+      document.getElementById('lastUpdated').textContent = `最終更新：${state.lastUpdated}`;
+
+      const filtered = state.stores.filter(store => {
+        if (state.area !== 'すべて' && store.area !== state.area) return false;
+        if (state.genre !== 'すべて' && store.genre !== state.genre) return false;
+        if (state.source !== 'すべて' && !store.sources.includes(state.source)) return false;
+        if (state.query) {
+          const text = `${store.name} ${store.area} ${store.subArea} ${store.genre} ${store.memo}`.toLowerCase();
+          if (!text.includes(state.query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('storeCount').textContent = `${filtered.length}件の新店`;
+
+      const listEl = document.getElementById('storeList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200">
+            <i class="fa-solid fa-store-slash text-3xl text-slate-300 mb-2"></i>
+            <p class="text-xs font-bold text-slate-600">条件に合うお店が見つかりませんでした</p>
+            <button onclick="resetFilters()" class="mt-3 text-xs font-bold text-toyama-teal underline cursor-pointer">絞り込みをリセットする</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(store => {
+        const isNotified = !!state.notified[store.id];
+        const favState = state.favorites[store.id] || '';
+
+        let statusClass = 'bg-slate-100 text-slate-600';
+        if (store.statusType === 'open') statusClass = 'bg-emerald-100 text-emerald-700';
+        if (store.statusType === 'soon') statusClass = 'bg-amber-100 text-amber-700';
+        if (store.statusType === 'future') statusClass = 'bg-sky-100 text-sky-700';
+
+        let genreIcon = 'fa-tag';
+        if (store.genre === 'グルメ・カフェ') genreIcon = 'fa-utensils';
+        if (store.genre === 'スーパー・ドラッグ（食品・日用品）') genreIcon = 'fa-cart-shopping';
+        if (store.genre === 'お酒・リカー') genreIcon = 'fa-wine-bottle';
+        if (store.genre === 'ファッション・雑貨') genreIcon = 'fa-bag-shopping';
+
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.mapQuery)}`;
+
+        const sourceBadges = store.sources.map(src => {
+          let srcColor = 'bg-slate-50 text-slate-700 border-slate-200';
+          if (src === 'とやま速報') srcColor = 'bg-indigo-50 text-indigo-700 border-indigo-100';
+          else if (src === '富山ウォッチ') srcColor = 'bg-teal-50 text-teal-700 border-teal-100';
+          else if (src === '日刊オンラインタクト') srcColor = 'bg-rose-50 text-rose-700 border-rose-100';
+          else if (src === 'TOY LIFE') srcColor = 'bg-amber-50 text-amber-700 border-amber-100';
+          else if (src === '富山県届出情報') srcColor = 'bg-emerald-50 text-emerald-700 border-emerald-100';
+          return `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${srcColor}">${src}</span>`;
+        }).join('');
+
+        return `
+          <article id="card-${store.id}" class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-2.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${statusClass}">${store.status}</span>
+                <span class="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                  <i class="fa-solid ${genreIcon} text-slate-400"></i>
+                  ${store.genre}
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">${sourceBadges}</div>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 leading-snug">${store.name}</h2>
+              <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-location-dot text-toyama-coral"></i>
+                <span class="font-bold text-slate-700">${store.area}</span>
+                <span>${store.subArea}</span>
+                <span class="text-slate-300">|</span>
+                <i class="fa-regular fa-calendar text-slate-400"></i>
+                <span>${store.openDate}</span>
+              </p>
+              <p class="text-[11px] text-slate-600 mt-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl">${store.memo}</p>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 pt-1">
+              <button id="notify-${store.id}" onclick="toggleNotify('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border transition active:scale-95 cursor-pointer ${isNotified ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                <i class="${isNotified ? 'fa-solid fa-bell text-amber-500' : 'fa-regular fa-bell text-slate-400'} text-xs"></i>
+                <span>${isNotified ? '通知ON' : '通知'}</span>
+              </button>
+              <button id="fav-${store.id}" onclick="cycleFavorite('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border transition active:scale-95 cursor-pointer ${favState === 'want' ? 'bg-rose-50 text-rose-600 border-rose-200' : favState === 'visited' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                <i class="${favState === 'want' ? 'fa-solid fa-heart text-rose-500' : favState === 'visited' ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-regular fa-heart text-slate-400'} text-xs"></i>
+                <span>${favState === 'want' ? '気になる' : favState === 'visited' ? '行った！' : 'マーク'}</span>
+              </button>
+              <button id="flyer-${store.id}" onclick="openFlyerModal('${store.id}')" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition active:scale-95 cursor-pointer">
+                <i class="fa-solid fa-newspaper text-toyama-coral text-xs"></i>
+                <span>チラシ</span>
+              </button>
+              <a id="map-${store.id}" href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-[10px] font-bold bg-toyama-navy hover:bg-[#174A73] text-white shadow-sm transition active:scale-95">
+                <i class="fa-solid fa-map-location-dot text-sky-200 text-xs"></i>
+                <span>マップ</span>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleNotify(storeId) {
+      const store = state.stores.find(s => s.id === storeId);
+      if (!store) return;
+
+      if (state.notified[storeId]) {
+        delete state.notified[storeId];
+        showToast(`「${store.name}」の通知をオフにしました`, 'fa-bell-slash', 'text-slate-300');
+      } else {
+        state.notified[storeId] = true;
+        showPushNotification(
+          '🔔 オープン前通知をONにしました',
+          `「${store.name}」（${store.area}）の開店日が近づいたらお知らせします。`
+        );
+      }
+      saveState();
+      renderStores();
+    }
+
+    function cycleFavorite(storeId) {
+      const current = state.favorites[storeId] || '';
+      if (current === '') {
+        state.favorites[storeId] = 'want';
+        showToast('「気になる！」に追加しました', 'fa-heart', 'text-rose-400');
+      } else if (current === 'want') {
+        state.favorites[storeId] = 'visited';
+        showToast('「行った！」にマークしました', 'fa-circle-check', 'text-emerald-400');
+      } else {
+        delete state.favorites[storeId];
+        showToast('マークを外しました', 'fa-circle-info', 'text-slate-300');
+      }
+      saveState();
+      renderStores();
+    }
+
+    async function syncStores() {
+      const icon = document.getElementById('syncIcon');
+      icon.classList.add('fa-spin');
+      showToast('最新の新店情報を取得中...', 'fa-cloud-arrow-down', 'text-sky-300');
+
+      try {
+        const response = await fetch(`./stores.json?t=${Date.now()}`);
+        if (!response.ok) {
+          throw new Error(`HTTP error: ${response.status}`);
+        }
+        const data = await response.json();
+        if (data && Array.isArray(data.stores) && data.stores.length > 0) {
+          state.stores = data.stores;
+          state.lastUpdated = data.updatedAt || formatDateTime(new Date());
+          saveState();
+          renderStores();
+          showToast(`${data.stores.length}件の最新データに更新しました！`, 'fa-circle-check', 'text-emerald-400');
+        } else {
+          state.lastUpdated = formatDateTime(new Date());
+          saveState();
+          renderStores();
+          showToast('更新を確認しました（以降はオフライン閲覧）', 'fa-circle-check', 'text-emerald-400');
+        }
+      } catch (e) {
+        console.warn('stores.json の取得に失敗したためローカルデータを使用します:', e);
+        state.lastUpdated = formatDateTime(new Date());
+        saveState();
+        renderStores();
+        showToast('保存済みデータで表示中（通信環境を確認してください）', 'fa-circle-info', 'text-sky-300');
+      } finally {
+        icon.classList.remove('fa-spin');
+      }
+    }
+
+    function showToast(text, iconClass, colorClass) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastIcon').className = `fa-solid ${iconClass} ${colorClass}`;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2800);
+    }
+
+    function showPushNotification(title, body) {
+      const el = document.getElementById('pushBanner');
+      document.getElementById('pushTitle').textContent = title;
+      document.getElementById('pushBody').textContent = body;
+      el.classList.remove('hidden');
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 4200);
+    }
+
+    function hidePushNotification() {
+      document.getElementById('pushBanner').classList.add('hidden');
+    }
+
+    function showInfoModal() {
+      document.getElementById('infoModal').classList.remove('hidden');
+    }
+    function closeInfoModal() {
+      document.getElementById('infoModal').classList.add('hidden');
+    }
+
+    function openFlyerModal(storeId) {
+      const store = state.stores.find(s => s.id === storeId);
+      if (!store) return;
+
+      document.getElementById('flyerStoreName').textContent = `${store.name}（${store.area}）`;
+      const period = (store.flyer && store.flyer.period) ? store.flyer.period : `特売期間：${store.openDate}〜`;
+      document.getElementById('flyerPeriod').textContent = period;
+
+      const items = (store.flyer && store.flyer.items && store.flyer.items.length)
+        ? store.flyer.items
+        : [
+            { name: 'オープン記念 特別サービス品', price: '店頭にて発表！', badge: 'OPEN特価' },
+            { name: '先着ご来店プレゼント', price: '数量限定', badge: '特典' }
+          ];
+
+      document.getElementById('flyerItemsList').innerHTML = items.map(item => `
+        <div class="bg-white rounded-2xl p-3 border border-amber-200/70 shadow-xs flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="inline-block text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 mb-1">${item.badge}</span>
+            <p class="text-xs font-bold text-slate-800 leading-snug">${item.name}</p>
+          </div>
+          <p class="text-xs font-extrabold text-toyama-coral shrink-0 text-right">${item.price}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('flyerMapLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.mapQuery)}`;
+      document.getElementById('flyerModal').classList.remove('hidden');
+    }
+
+    function closeFlyerModal() {
+      document.getElementById('flyerModal').classList.add('hidden');
+    }
+
+    function clearHighlights() {
+      document.querySelectorAll('.demo-highlight').forEach(el => el.classList.remove('demo-highlight'));
+    }
+
+    function toggleDemo() {
+      if (isDemoRunning) {
+        stopDemo();
+      } else {
+        startDemo();
+      }
+    }
+
+    function startDemo() {
+      isDemoRunning = true;
+      document.getElementById('demoBtnIcon').className = 'fa-solid fa-stop';
+      document.getElementById('demoBtnText').textContent = 'デモを停止';
+      document.getElementById('demoCaptionBar').classList.remove('hidden');
+      resetFilters();
+
+      const steps = [
+        {
+          label: '操作デモ (1/5)：パケット節約＆更新',
+          caption: '普段はスマホ内に保存したデータを表示するので通信量ゼロ。「更新」ボタンを押した時だけ最新情報を取得します。',
+          action: () => {
+            clearHighlights();
+            const btn = document.getElementById('syncBtn');
+            if (btn) btn.classList.add('demo-highlight');
+            syncStores();
+          },
+          duration: 3000
+        },
+        {
+          label: '操作デモ (2/5)：全10市・ジャンルで絞り込み',
+          caption: '富山市〜射水市の全10市や「スーパー・ドラッグ（食品・日用品）」「お酒・リカー」などでワンタップ絞り込みできます。',
+          action: () => {
+            clearHighlights();
+            const chip = document.getElementById('chip-genre-スーパー・ドラッグ（食品・日用品）');
+            if (chip) chip.classList.add('demo-highlight');
+            setFilter('genre', 'スーパー・ドラッグ（食品・日用品）');
+          },
+          duration: 3000
+        },
+        {
+          label: '操作デモ (3/5)：オープン記念チラシを確認',
+          caption: '各お店の「チラシ」ボタンを押すと、オープン特売のサンプルチラシがすぐに見られます。',
+          action: () => {
+            clearHighlights();
+            const fBtn = document.getElementById('flyer-osakaya');
+            if (fBtn) fBtn.classList.add('demo-highlight');
+            openFlyerModal('osakaya');
+          },
+          duration: 3200
+        },
+        {
+          label: '操作デモ (4/5)：オープン前通知をテスト',
+          caption: '気になるお店の「通知」を押すと、開店日が近づいた際にスマホへプッシュ通知が届きます。',
+          action: () => {
+            closeFlyerModal();
+            clearHighlights();
+            setFilter('genre', 'すべて');
+            const card = document.getElementById('card-nigiriba');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const nBtn = document.getElementById('notify-nigiriba');
+            if (nBtn) nBtn.classList.add('demo-highlight');
+            showPushNotification(
+              '🔔 もうすぐオープン！',
+              '「にぎりば」（富山市 桜木町）がまもなく開店します。'
+            );
+          },
+          duration: 3500
+        },
+        {
+          label: '操作デモ (5/5)：ワンタップでGoogleマップ',
+          caption: '右下の「マップ」ボタンを押すだけで、お店の場所をGoogleマップアプリで即確認できます！',
+          action: () => {
+            clearHighlights();
+            const mBtn = document.getElementById('map-nigiriba');
+            if (mBtn) mBtn.classList.add('demo-highlight');
+            showToast('マップボタンをタップするとGoogleマップが開きます', 'fa-map-location-dot', 'text-sky-300');
+          },
+          duration: 3200
+        }
+      ];
+
+      let idx = 0;
+      const runStep = () => {
+        if (!isDemoRunning) return;
+        if (idx >= steps.length) {
+          stopDemo();
+          showToast('操作デモが終了しました', 'fa-circle-check', 'text-emerald-400');
+          return;
+        }
+        const step = steps[idx];
+        document.getElementById('demoStepLabel').textContent = step.label;
+        document.getElementById('demoCaptionText').textContent = step.caption;
+        step.action();
+        idx++;
+        demoTimer = setTimeout(runStep, step.duration);
+      };
+
+      runStep();
+    }
+
+    function stopDemo() {
+      isDemoRunning = false;
+      if (demoTimer) {
+        clearTimeout(demoTimer);
+        demoTimer = null;
+      }
+      clearHighlights();
+      closeFlyerModal();
+      document.getElementById('demoBtnIcon').className = 'fa-solid fa-play';
+      document.getElementById('demoBtnText').textContent = '操作デモを再生（動画イメージ）';
+      document.getElementById('demoCaptionBar').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderFilters();
+      renderStores();
+    });
+  </script>
+</body>
+</html>
