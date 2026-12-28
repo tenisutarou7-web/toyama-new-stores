@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>とやま新店ナビ</title>
+  <!-- PWA設定（アプリ化） -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0F3454">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="とやま新店">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/869/869636.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome -->
@@ -949,6 +956,13 @@
       loadState();
       renderFilters();
       renderStores();
+
+      // Service Worker の登録（PWAアプリ化）
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker の登録に失敗しました:', err);
+        });
+      }
     });
   </script>
 </body>
